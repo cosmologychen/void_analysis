@@ -79,16 +79,18 @@ def run_void_finder(
             'output_path': path to void finder output,
             'message': status message,
         }
-    """
     if finder == 'VIDE':
         return _run_vide(halo_catalog, output_dir, sample_name, box_size, **kwargs)
+    elif finder == 'DTVoid':
+        return _run_dtvoid(halo_catalog, output_dir, box_size, **kwargs)
     elif finder in ('VoidFinder', 'vsquared'):
         return _run_vast(finder, halo_catalog, output_dir, sample_name, box_size, **kwargs)
     else:
-        raise ValueError(f"Unknown finder: {finder}. Use 'VoidFinder', 'vsquared', or 'VIDE'")
+        raise ValueError(f"Unknown finder: {finder}. Use 'VoidFinder', 'vsquared', 'VIDE' or 'DTVoid'")
 
 
-def _run_vide(
+    def _run_vide(
+    ...
     halo_catalog: Any,
     output_dir: str,
     sample_name: Optional[str],
@@ -120,6 +122,49 @@ def _run_vide(
 
     if result['status'] == 'success':
         result['output_path'] = result['sample_dir']
+    return result
+
+
+def _run_dtvoid(
+    halo_catalog: Any,
+    output_dir: str,
+    box_size: float,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Run DTVoid void finder."""
+    from ..io.dtvoid import run_dtvoid
+    
+    if isinstance(halo_catalog, str):
+        import h5py
+        with h5py.File(halo_catalog, 'r') as f:
+            data = f['data'][:]
+            positions = np.column_stack([data['halo_x'], data['halo_y'], data['halo_z']])
+    elif isinstance(halo_catalog, dict):
+        positions = halo_catalog.get('positions')
+        if positions is None:
+            raise ValueError("halo_catalog dict must have 'positions' key")
+    else:
+        positions = halo_catalog
+
+    mnu = kwargs.get('mnu', 0.0)
+    redshift = kwargs.get('redshift', 0.0)
+    
+    from ..utils.path_builder import build_void_catalog_path
+    output_path = build_void_catalog_path('DTVoid', mnu, redshift)
+    
+    result = run_dtvoid(
+        positions=positions,
+        output_path=output_path,
+        box_size=box_size,
+        mnu=mnu,
+        redshift=redshift,
+        **kwargs
+    )
+    
+    if result['status'] == 'success':
+        result['output_path'] = result['void_catalog_path']
+        result['finder'] = 'DTVoid'
+        
     return result
 
 

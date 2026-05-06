@@ -267,8 +267,10 @@ def _normalize_finder_name(finder: str) -> str:
         return 'vsquared'
     elif finder_lower in ('vide', 'dive'):
         return 'VIDE'
+    elif finder_lower in ('dtvoid', 'dtv'):
+        return 'DTVoid'
     else:
-        raise ValueError(f"Unknown finder: {finder}. Use 'VoidFinder', 'vsquared', or 'VIDE'")
+        raise ValueError(f"Unknown finder: {finder}. Use 'VoidFinder', 'vsquared', 'VIDE' or 'DTVoid'")
 
 
 def _run_finder(
@@ -321,6 +323,18 @@ def _run_finder(
             output_dir=output_dir,
             box_size=box_size,
             num_cpus=num_cpus,
+            mnu=mnu,
+            redshift=redshift,
+            **kwargs,
+        )
+    elif finder == 'DTVoid':
+        from ..io.dtvoid import run_dtvoid
+        from ..utils.path_builder import build_void_catalog_path
+        output_path = build_void_catalog_path('DTVoid', mnu, redshift)
+        return run_dtvoid(
+            positions=halo_positions,
+            output_path=output_path,
+            box_size=box_size,
             mnu=mnu,
             redshift=redshift,
             **kwargs,

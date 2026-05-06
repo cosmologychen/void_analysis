@@ -27,6 +27,13 @@ from .vide import (
     convert_voronoi_to_grid as convert_vide_voronoi_to_grid,
 )
 
+from .dtvoid import (
+    FINDER_NAME as DTVOID_NAME,
+    FINDER_VERSION as DTVOID_VERSION,
+    load_dtvoid,
+    run_dtvoid,
+)
+
 from .density_field import (
     load_density_field,
     compute_cic_density,
@@ -78,8 +85,11 @@ def load_void_catalog(finder: str, path: str = None, **kwargs):
     elif finder == 'VIDE':
         from .vide import load_vide
         return load_vide(path, **kwargs)
+    elif finder == 'DTVoid':
+        from .dtvoid import load_dtvoid
+        return load_dtvoid(path, **kwargs)
     else:
-        raise ValueError(f"Unknown finder: {finder}. Use 'VoidFinder', 'vsquared', or 'VIDE'")
+        raise ValueError(f"Unknown finder: {finder}. Use 'VoidFinder', 'vsquared', 'VIDE' or 'DTVoid'")
 
 
 def get_void_info(finder: str, void_data):
@@ -126,6 +136,7 @@ __all__ = [
     'run_vsquared', 'convert_voronoi_to_grid', 'convert_zones_to_grid',
     'VIDE_NAME', 'VIDE_VERSION', 'load_vide', 'get_vide_particles', 'run_vide',
     'convert_vide_voronoi_to_grid', 'get_vide_particle_volumes',
+    'DTVOID_NAME', 'DTVOID_VERSION', 'load_dtvoid', 'run_dtvoid',
     'load_density_field', 'compute_cic_density', 'save_density_field',
     'convert_vast_voronoi_to_grid', 'convert_vide_voronoi_to_grid', 'convert_vast_zones_to_grid',
     'load_halo_catalog', 'load_halo_catalog_from_file', 'list_available_local_catalogs',

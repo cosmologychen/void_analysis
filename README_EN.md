@@ -4,7 +4,7 @@ A cosmological void analysis toolkit for statistical analysis of voids in simula
 
 ## Features
 
-- **Multi-finder support**: VoidFinder, vsquared (Voronoi), VIDE (DIVE)
+- **Multi-finder support**: VoidFinder, vsquared (Voronoi), VIDE (DIVE), **DTVoid (DIVE C++ version)**
 - **Density field generation**: CIC (Cloud-In-Cell), Voronoi tessellation
 - **CUBE data support**: Read CUBE simulation Fortran binary format halo and density field data
 - **Structured data**: Unified void catalog format with full and mini versions, using efficient **CSR (Compressed Sparse Row)** flattened storage architecture for massive I/O speedup.

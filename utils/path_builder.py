@@ -85,7 +85,7 @@ ANALYSIS_TYPES = [
     'significance',
 ]
 
-FINDERS = ['VoidFinder', 'vsquared', 'VIDE']
+FINDERS = ['VoidFinder', 'vsquared', 'VIDE', 'DTVoid']
 
 
 def format_mnu(mnu: float) -> str:
@@ -133,7 +133,8 @@ def build_void_catalog_path(finder: str, mnu: float, redshift: float,
     mnu_str = format_mnu(mnu)
     z_str = format_redshift(redshift)
 
-    filename = f"void_catalog_{finder}_{mnu_str}_{z_str}.fits"
+    ext = ".txt" if finder == 'DTVoid' else ".fits"
+    filename = f"void_catalog_{finder}_{mnu_str}_{z_str}{ext}"
     return os.path.join(base_dir, finder_path, filename)
 
 

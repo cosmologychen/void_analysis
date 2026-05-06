@@ -23,6 +23,7 @@
 | VoidFinder | `VoidFinder` | 否             | 基于 FoF 的空洞查找       | 3.8, 3.12       |
 | VAST V²    | `vsquared`   | 是             | 基于 Voronoi tessellation | 3.8, 3.12       |
 | VIDE       | `VIDE`       | 是             | DIVE 算法，层次空洞结构   | **仅 3.8**      |
+| DTVoid     | `DTVoid`     | 否             | DIVE 算法，C++ 实现       | 3.8, 3.12       |
 
 ### Python 版本要求
 

@@ -89,6 +89,9 @@ def structure_voids(
     elif finder == 'VIDE':
         from ..io.vide import load_vide
         void_result = load_vide(void_path)
+    elif finder == 'DTVoid':
+        from ..io.dtvoid import load_dtvoid
+        void_result = load_dtvoid(void_path)
     else:
         from ..io.vsquared import load_vsquared
         void_result = load_vsquared(void_path)

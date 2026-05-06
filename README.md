@@ -4,7 +4,7 @@
 
 ## 功能特性
 
-- **多空洞探测器支持**：VoidFinder、vsquared (Voronoi)、VIDE (DIVE)
+- **多空洞探测器支持**：VoidFinder、vsquared (Voronoi)、VIDE (DIVE)、**DTVoid (DIVE C++ 版)**
 - **密度场生成**：CIC (Cloud-In-Cell) 密度场、Voronoi密度场
 - **CUBE 数据支持**：支持读取 CUBE 模拟的 Fortran 二进制格式 halo 和密度场数据
 - **结构化数据**：统一的空洞目录格式，支持完整版和mini版，采用高效的 **CSR (Compressed Sparse Row)** 扁平化存储架构，极大提升大规模数据下的 I/O 速度。
