@@ -41,7 +41,7 @@ contains
         real*8 :: cell_size, progress
         integer :: i, j, k, ivoid, ibin, iostat
         integer :: idx, idy, idz
-        real*8 :: x, y, z, r, dis
+        real*8 :: x, y, z, r, dis, dx, dy, dz
         real*8 :: r_low, r_up, r_max
         integer :: n_search, progress_count, progress_step
         integer*8 :: shell_count
@@ -62,6 +62,11 @@ contains
         read(10, iostat=iostat) density_field
         close(10)
         
+        if (minval(density_field) < 0.0_4) then
+            if (verbose > 0) write (*, *) '  Delta field detected (min < 0). Adding 1.0 to convert to rho field.'
+            density_field = density_field + 1.0_4
+        end if
+        
         if (verbose > 0) then
             write (*, '(A,I0)') '  Grid size: ', grid_size
             write (*, '(A,F10.4)') '  Cell size: ', cell_size
@@ -70,12 +75,13 @@ contains
             write (*, '(A,I0)') '  Number of threads: ', n_threads
             write (*, '(A,F10.4,A,F10.4)') '  Density range: ', &
                 minval(density_field), ' to ', maxval(density_field)
+            call flush(6)
         end if
         
         progress_step = max(1, n_voids / 20)
         progress_count = 0
         
-        !$OMP PARALLEL DO PRIVATE(ivoid, x, y, z, r, r_max, n_search, &
+        !$OMP PARALLEL DO PRIVATE(ivoid, x, y, z, r, dx, dy, dz, r_max, n_search, &
         !$OMP ibin, r_low, r_up, i, j, k, idx, idy, idz, dis, shell_sum, shell_count) &
         !$OMP SHARED(void_x, void_y, void_z, void_r, n_voids, &
         !$OMP density_field, grid_size, cell_size, radius_multiples, n_bins, &
@@ -86,6 +92,10 @@ contains
             y = void_y(ivoid) / cell_size
             z = void_z(ivoid) / cell_size
             r = void_r(ivoid) / cell_size
+            
+            dx = x - dble(floor(x))
+            dy = y - dble(floor(y))
+            dz = z - dble(floor(z))
             
             r_max = r * radius_multiples(n_bins + 1)
             n_search = int(r_max) + 2
@@ -100,12 +110,12 @@ contains
                 do i = -n_search, n_search
                     do j = -n_search, n_search
                         do k = -n_search, n_search
-                            dis = dble(i*i + j*j + k*k)
+                            dis = (dble(i) - dx)**2 + (dble(j) - dy)**2 + (dble(k) - dz)**2
                             
                             if (dis >= r_low .and. dis < r_up) then
-                                idx = mod(int(x) + i + grid_size, grid_size) + 1
-                                idy = mod(int(y) + j + grid_size, grid_size) + 1
-                                idz = mod(int(z) + k + grid_size, grid_size) + 1
+                                idx = modulo(floor(x) + i, grid_size) + 1
+                                idy = modulo(floor(y) + j, grid_size) + 1
+                                idz = modulo(floor(z) + k, grid_size) + 1
                                 
                                 shell_sum = shell_sum + density_field(idx, idy, idz)
                                 shell_count = shell_count + 1_8
@@ -127,8 +137,8 @@ contains
                 if (mod(progress_count, progress_step) == 0) then
                     !$OMP CRITICAL
                     progress = 100.0_8 * dble(progress_count) / dble(n_voids)
-                    write (*, '(A,F6.1,A,I0,A,I0,A)') 'Progress: ', progress, '% (', &
-                        progress_count, '/', n_voids, ')'
+                    write (*, '(A,F6.1,A,I0,A,I0,A)') 'Progress: ', progress, '% (',progress_count, '/', n_voids, ')'
+                    call flush(6)
                     !$OMP END CRITICAL
                 end if
             end if

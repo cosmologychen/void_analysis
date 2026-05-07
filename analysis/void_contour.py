@@ -42,10 +42,10 @@ def _build_contour_halo_path(finder, mnu, redshift, radius_multiples, base_dir):
 
 def void_density_contour(
     void_catalog: Any,
+    box_size: float,
     density_field: Optional[np.ndarray] = None,
     radius_multiples: Optional[np.ndarray] = None,
     cell_size: float = 2.0,
-    box_size: float = 512.0,
     density_file: Optional[str] = None,
     nic: Optional[float] = None,
     save: bool = True,
@@ -68,10 +68,10 @@ def void_density_contour(
 
     Parameters:
         void_catalog: Void catalog (dict with 'data' key or astropy Table)
-        density_field: 3D density field array (delta = rho/rho_mean - 1)
+        box_size: Box size in Mpc/h (required)
+        density_field: 3D density field array
         radius_multiples: Array of radius multiples defining shell edges, default [0, 0.1, 0.2, ..., 2.0]
         cell_size: Grid cell size in Mpc/h
-        box_size: Box size in Mpc/h (default 512.0)
         density_file: Path to density field file (raw binary, float32). If provided, uses Fortran.
         save: Whether to save results to file (default: True)
         save_path: Custom save path
@@ -144,6 +144,7 @@ def void_density_contour(
 
     if density_file is not None and HAS_FORTRAN:
         print(f'using fortran to compute VDP from file {density_file}')
+        print(f'run_params: {n_threads} threads, {verbose} verbose, grid size {actual_grid_size}, box size {box_size}')
         mean_density, n_cells = fortran_compute_vdp(
             centers[:, 0].astype(np.float64),
             centers[:, 1].astype(np.float64),
@@ -153,6 +154,7 @@ def void_density_contour(
             actual_grid_size,
             box_size,
             radius_multiples.astype(np.float64),
+            is_delta,
             n_threads,
             verbose
         )
@@ -161,25 +163,17 @@ def void_density_contour(
         if density_field is None:
             raise ValueError("Either density_field (array) or density_file (path) must be provided.")
         print(f'using python to compute VDP')
+        if np.min(density_field) < 0:
+            print('  Delta field detected (min < 0). Adding 1.0 to convert to rho field.')
+            density_field = density_field + 1.0
         mean_density = _compute_density_contour_python(
             centers, radii, density_field, radius_multiples, cell_size, grid_size
         )
         n_cells = None
         acceleration = 'python'
 
-    r_shell_edges = np.zeros((n_bins, 2))
-    r_shell_centers = np.zeros(n_bins)
-    for j in range(n_bins):
-        r_low = radii[0] * radius_multiples[j]
-        r_up = radii[0] * radius_multiples[j + 1]
-        r_shell_edges[j, 0] = r_low
-        r_shell_edges[j, 1] = r_up
-        r_shell_centers[j] = (r_low + r_up) / 2.0
-
     result = {
         'radius_multiples': radius_multiples,
-        'r_shell_edges': r_shell_edges,
-        'r_shell_centers': r_shell_centers,
         'mean_density': mean_density,
         'acceleration': acceleration,
     }
@@ -340,8 +334,6 @@ def density_profile_from_halos(
     n_bins = len(radius_multiples) - 1
 
     all_densities = np.zeros((n_voids, n_bins))
-    r_shell_edges = np.zeros((n_bins, 2))
-    r_shell_centers = np.zeros(n_bins)
 
     for i in range(n_voids):
         center = void_centers[i]
@@ -366,14 +358,8 @@ def density_profile_from_halos(
 
             all_densities[i, j] = mean_density
 
-            r_shell_edges[j, 0] = r_low
-            r_shell_edges[j, 1] = r_up
-            r_shell_centers[j] = (r_low + r_up) / 2.0
-
     result = {
         'radius_multiples': radius_multiples,
-        'r_shell_edges': r_shell_edges,
-        'r_shell_centers': r_shell_centers,
         'mean_density': all_densities,
     }
 

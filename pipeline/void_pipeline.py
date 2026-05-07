@@ -335,8 +335,6 @@ def _run_finder(
             positions=halo_positions,
             output_path=output_path,
             box_size=box_size,
-            mnu=mnu,
-            redshift=redshift,
             **kwargs,
         )
     else:

@@ -52,7 +52,7 @@ def load_dtvoid(void_path: str) -> Dict[str, Any]:
             data = np.zeros((0, 4))
             
         return {
-            'finder': FINDER_NAME,
+            'finder': 'DTVoid',
             'data': {
                 'x': data[:, 0],
                 'y': data[:, 1],
@@ -67,8 +67,6 @@ def load_dtvoid(void_path: str) -> Dict[str, Any]:
 def run_dtvoid(positions: np.ndarray,
                output_path: str,
                box_size: float = 512.0,
-               mnu: float = 0.0,
-               redshift: float = 0.0,
                **kwargs) -> Dict[str, Any]:
     """
     Run DTVoid (DIVE) void finder.

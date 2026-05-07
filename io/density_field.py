@@ -10,12 +10,13 @@ import os
 from ..utils.path_builder import build_density_path, ensure_dir_exists
 
 
-def load_density_field(field_path: str) -> Tuple[np.ndarray, float, int]:
+def load_density_field(field_path: str, box_size: float = 512.0) -> Tuple[np.ndarray, float, int]:
     """
     Load 3D density field from binary file.
 
     Parameters:
         field_path: Path to density field file
+        box_size: Box size in Mpc/h
 
     Returns:
         tuple: (density_field, cell_size, grid_size)
@@ -31,7 +32,6 @@ def load_density_field(field_path: str) -> Tuple[np.ndarray, float, int]:
 
     density_field = density_field.transpose(2, 1, 0)
 
-    box_size = 512.0
     cell_size = box_size / grid_size
 
     return density_field, cell_size, grid_size

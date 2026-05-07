@@ -5,6 +5,7 @@ Provides a unified interface to run void finders:
 - VoidFinder (VAST)
 - vsquared (VAST)
 - VIDE (DIVE)
+- DTVoid (DIVE C++)
 
 Usage:
     result = run_void_finder(
@@ -79,6 +80,7 @@ def run_void_finder(
             'output_path': path to void finder output,
             'message': status message,
         }
+    """
     if finder == 'VIDE':
         return _run_vide(halo_catalog, output_dir, sample_name, box_size, **kwargs)
     elif finder == 'DTVoid':
@@ -89,8 +91,7 @@ def run_void_finder(
         raise ValueError(f"Unknown finder: {finder}. Use 'VoidFinder', 'vsquared', 'VIDE' or 'DTVoid'")
 
 
-    def _run_vide(
-    ...
+def _run_vide(
     halo_catalog: Any,
     output_dir: str,
     sample_name: Optional[str],

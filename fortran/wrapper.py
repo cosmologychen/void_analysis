@@ -46,12 +46,15 @@ def _compile_fortran():
         if not os.path.exists(density_contour_so):
             print("Compiling density_contour.f90 with OpenMP...")
             _did_compile = True
-            result = subprocess.run([
+            cmd = [
                 sys.executable, '-m', 'numpy.f2py',
                 '-c', 'density_contour.f90',
-                '-m', 'density_contour',
-                '--backend', 'meson'
-            ], env=env, capture_output=True, text=True)
+                '-m', 'density_contour'
+            ]
+            result = subprocess.run(cmd, env=env, capture_output=True, text=True)
+            if result.returncode != 0 and 'distutils' in result.stderr:
+                cmd.extend(['--backend', 'meson'])
+                result = subprocess.run(cmd, env=env, capture_output=True, text=True)
 
             if result.returncode != 0:
                 print(f"Compilation output: {result.stdout}")
@@ -62,12 +65,15 @@ def _compile_fortran():
         if not os.path.exists(am_correlation_so):
             print("Compiling am_correlation.f90...")
             _did_compile = True
-            result = subprocess.run([
+            cmd = [
                 sys.executable, '-m', 'numpy.f2py',
                 '-c', 'am_correlation.f90',
-                '-m', 'am_correlation',
-                '--backend', 'meson'
-            ], env=env, capture_output=True, text=True)
+                '-m', 'am_correlation'
+            ]
+            result = subprocess.run(cmd, env=env, capture_output=True, text=True)
+            if result.returncode != 0 and 'distutils' in result.stderr:
+                cmd.extend(['--backend', 'meson'])
+                result = subprocess.run(cmd, env=env, capture_output=True, text=True)
 
             if result.returncode != 0:
                 print(f"Compilation output: {result.stdout}")
@@ -289,14 +295,14 @@ def compute_vdp(
     try:
         print("compute_vdp Fortran acceleration used")
         mean_density, n_cells = _density_contour_module.compute_vdp(
-            void_x.astype(np.float64),
-            void_y.astype(np.float64),
-            void_z.astype(np.float64),
-            void_r.astype(np.float64),
+            void_x.astype(np.float64, copy=False),
+            void_y.astype(np.float64, copy=False),
+            void_z.astype(np.float64, copy=False),
+            void_r.astype(np.float64, copy=False),
             density_file,
             grid_size,
             float(box_size),
-            radius_multiples.astype(np.float64),
+            radius_multiples.astype(np.float64, copy=False),
             n_threads,
             verbose
         )
@@ -312,6 +318,9 @@ def compute_vdp(
 def _compute_vdp_python(void_x, void_y, void_z, void_r,
                         density_file, grid_size, box_size, radius_multiples):
     density_field = np.fromfile(density_file, dtype=np.float32).reshape(grid_size, grid_size, grid_size)
+    if np.min(density_field) < 0:
+        print("  Delta field detected (min < 0). Adding 1.0 to convert to rho field.")
+        density_field += 1.0
     cell_size = box_size / grid_size
 
     n_voids = len(void_x)
