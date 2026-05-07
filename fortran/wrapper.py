@@ -38,7 +38,11 @@ def _compile_fortran():
         density_contour_so = f'density_contour{suffix}'
         
         env = os.environ.copy()
-        env['FC'] = 'gfortran'
+        env['FC'] = '/opt/compiler/gcc-12.2.0/bin/gfortran'
+        env['F90'] = '/opt/compiler/gcc-12.2.0/bin/gfortran'
+        env['F77'] = '/opt/compiler/gcc-12.2.0/bin/gfortran'
+        env['CC'] = 'gcc'
+        env['CXX'] = 'g++'
         env['FFLAGS'] = '-O3 -fopenmp'
         env['LDFLAGS'] = '-fopenmp'
         
@@ -46,15 +50,12 @@ def _compile_fortran():
         if not os.path.exists(density_contour_so):
             print("Compiling density_contour.f90 with OpenMP...")
             _did_compile = True
-            cmd = [
+            result = subprocess.run([
                 sys.executable, '-m', 'numpy.f2py',
                 '-c', 'density_contour.f90',
-                '-m', 'density_contour'
-            ]
-            result = subprocess.run(cmd, env=env, capture_output=True, text=True)
-            if result.returncode != 0 and 'distutils' in result.stderr:
-                cmd.extend(['--backend', 'meson'])
-                result = subprocess.run(cmd, env=env, capture_output=True, text=True)
+                '-m', 'density_contour',
+                '--backend', 'meson'
+            ], env=env, capture_output=True, text=True)
 
             if result.returncode != 0:
                 print(f"Compilation output: {result.stdout}")
@@ -65,15 +66,12 @@ def _compile_fortran():
         if not os.path.exists(am_correlation_so):
             print("Compiling am_correlation.f90...")
             _did_compile = True
-            cmd = [
+            result = subprocess.run([
                 sys.executable, '-m', 'numpy.f2py',
                 '-c', 'am_correlation.f90',
-                '-m', 'am_correlation'
-            ]
-            result = subprocess.run(cmd, env=env, capture_output=True, text=True)
-            if result.returncode != 0 and 'distutils' in result.stderr:
-                cmd.extend(['--backend', 'meson'])
-                result = subprocess.run(cmd, env=env, capture_output=True, text=True)
+                '-m', 'am_correlation',
+                '--backend', 'meson'
+            ], env=env, capture_output=True, text=True)
 
             if result.returncode != 0:
                 print(f"Compilation output: {result.stdout}")
