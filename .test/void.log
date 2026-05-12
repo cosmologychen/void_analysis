@@ -1,0 +1,32 @@
+Tue May 12 16:52:50 CST 2026
+old_data
+density_contour module loaded successfully
+am_correlation module loaded successfully
+模块导入完成
+
+当前配置:
+  BASE_DIR: /home/cossim/MassiveNus/test/result_cube/Void
+  RESULT_DIR: /home/cossim/MassiveNus/result
+  DATA_DIR: /home/cossim/MassiveNus/DATA
+  TOOLS_DIR: /home/cossim/MassiveNus/tools
+  VAST_PATH: /home/cossim/MassiveNus/tools/void_finer/VAST/python
+  VIDE_PATH: /home/cossim/MassiveNus/tools/vide_public/build
+  VENV_PYTHON: /home/cossim/MassiveNus/tools/venv_void/bin/python
+  HALO_CATALOG_DIR: /home/cossim/MassiveNus/DATA/HaloCatalog/halocat
+  CUBE_DATA_DIR: /home/cossim/MassiveNus/CUBE/data
+
+参数设置: sim_id=m000_01_500_512_1_0.0_2, realization=1
+加载 void
+void 中心范围： 0.0005070727513 511.9999061
+void 半径范围： 15.00008673 32.72394761
+void 数量： 91264
+computing VDP with radius multiples: [0.         0.05128205 0.1025641  0.15384615 0.20512821 0.25641026
+ 0.30769231 0.35897436 0.41025641 0.46153846 0.51282051 0.56410256
+ 0.61538462 0.66666667 0.71794872 0.76923077 0.82051282 0.87179487
+ 0.92307692 0.97435897 1.02564103 1.07692308 1.12820513 1.17948718
+ 1.23076923 1.28205128 1.33333333 1.38461538 1.43589744 1.48717949
+ 1.53846154 1.58974359 1.64102564 1.69230769 1.74358974 1.79487179
+ 1.84615385 1.8974359  1.94871795 2.        ]
+using fortran to compute VDP from file /home/cossim/MassiveNus/CUBE/data/m000_01_500_512_1_0.0_2/0.000_delta_c_1.bin
+run_params: 8 threads, 1 verbose, grid size 1024, box size 500.0
+compute_vdp Fortran acceleration used

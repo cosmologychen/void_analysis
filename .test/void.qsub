@@ -1,0 +1,25 @@
+#!/bin/bash
+#PBS -N void_io_test
+#PBS -l nodes=1:ppn=64
+#PBS -l mem=100gb
+#PBS -q debug
+#PBS -j oe
+#PBS -o $PBS_JOBNAME.log
+
+
+
+cd $PBS_O_WORKDIR
+date > $PBS_JOBNAME.log
+unset OMP_NUM_THREADS
+unset KMP_AFFINITY
+unset OMP_PROC_BIND
+unset OMP_PLACES
+# 只设置必要变量
+export OMP_NUM_THREADS=64
+export OMP_STACKSIZE=500M
+ulimit -s unlimited
+
+echo io_test
+export PYTHONUNBUFFERED=1
+/home/ChenBH/.conda/envs/halotools/bin/python io_test.py
+date
