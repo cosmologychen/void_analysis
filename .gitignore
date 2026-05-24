@@ -1,0 +1,34 @@
+# Python cache & virtualenv
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv
+.venv/
+env/
+venv/
+.ipynb_checkpoints/
+
+# Fortran compiler output & shared libraries
+*.o
+*.mod
+*.so
+.sconf_temp/
+*.sconsign.dblite
+
+# IDE & local agent config
+.vscode/
+.idea/
+.claude/
+.agents/
+.kilocode/
+
+# Test output & temporary files
+.test/.test/
+.test/.tmp/
+.test/~/
+.test/__pycache__/
+.test/*.fits
+.test/auto_tmp_VoidFinder_Output.fits
+.test/void_catalog_VoidFinder_mnv0.00000_0.000.fits
+*.fits

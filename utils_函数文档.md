@@ -13,7 +13,8 @@ utils/
 ├── visualization.py          # 可视化
 └── visualization_tools.py    # 可视化工具（空文件）
 ```
-修改要求：删除可视化工具，移动到plot文件夹中
+修改要求：
+- [x] 删除可视化工具（`visualization.py`、`visualization_tools.py`），移动到 `plot/` 文件夹中
 
 ---
 
@@ -47,7 +48,9 @@ utils/
 - `MASSIVENUS_HALO_CATALOG_DIR` → `HALO_CATALOG_DIR`
 - `MASSIVENUS_CUBE_DATA_DIR` → `CUBE_DATA_DIR`
 
-修改要求：MASSIVENUS_ 全改成VoidAnalysis_；HALO_CATALOG_DIR改成MASSIVENUS_DATA_DIR；
+修改要求：
+- [x] 环境变量前缀 `MASSIVENUS_` 全改成 `VoidAnalysis_`
+- [x] `MASSIVENUS_HALO_CATALOG_DIR` 改成 `VoidAnalysis_MASSIVENUS_DATA_DIR`（复用 `DATA_DIR`）
 
 ---
 
@@ -123,7 +126,8 @@ VHCF = load_halo_statistics
 AM = load_angular_momentum
 AM_dist = load_am_distance
 ```
-修改要求：保留load_的前缀
+修改要求：
+- [x] 保留 `load_` 的前缀（别名改为 `load_VDP`、`load_VSF` 等）
 ---
 
 ## save_utils.py - 数据保存

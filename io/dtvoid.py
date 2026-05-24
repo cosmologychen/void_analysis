@@ -65,21 +65,20 @@ def load_dtvoid(void_path: str) -> Dict[str, Any]:
     except Exception as e:
         raise ValueError(f"Error reading DTVoid catalog {void_path}: {e}")
 
-def run_dtvoid(positions: np.ndarray,
+def run_dtvoid(halo_catalog: Dict[str, Any],
                 mnu: float,
                 redshift: float,
                box_size: float = 512.0,
                **kwargs) -> Dict[str, Any]:
     """
     Run DTVoid (DIVE) void finder.
-    
+
     Parameters:
-        positions: (N, 3) array of halo/galaxy positions
-        output_path: Path for output .txt file
-        box_size: Simulation box size
+        halo_catalog: Full halo catalog dict from load_halo_catalog()
         mnu: Neutrino mass
         redshift: Redshift
-        
+        box_size: Simulation box size
+
     Returns:
         dict: Status and output info
     """
@@ -89,10 +88,12 @@ def run_dtvoid(positions: np.ndarray,
             'status': 'error',
             'message': f"DTVoid executable not found at {executable}. Please compile DIVE first."
         }
-    
+
+    positions = halo_catalog['positions']
+
     output_dir = '~/tmp/dtvoid/'
     os.makedirs(output_dir, exist_ok=True)
-    
+
     # Create temporary input file
     input_file = os.path.join(output_dir, f"input_dtvoid_{os.getpid()}.txt")
     output_path = os.path.join(output_dir, f"output_dtvoid_{os.getpid()}.txt")
@@ -115,7 +116,7 @@ def run_dtvoid(positions: np.ndarray,
         if os.path.exists(input_file):
             os.remove(input_file)
             
-        structure_voids(finder='DTVoid', mnu=mnu, redshift=redshift, void_path=output_path, box_size=box_size)
+        structure_voids(finder='DTVoid', mnu=mnu, redshift=redshift, void_path=output_path, halo_catalog=halo_catalog, box_size=box_size)
         if os.path.exists(output_path):
             os.remove(output_path)
     except subprocess.CalledProcessError as e:

@@ -141,7 +141,7 @@ __all__ = [
     'load_density_field', 'compute_cic_density', 'save_density_field',
     'convert_vast_voronoi_to_grid', 'convert_vide_voronoi_to_grid', 'convert_vast_zones_to_grid',
     'load_halo_catalog', 'load_halo_catalog_from_file', 'list_available_local_catalogs',
-    'load_halo_properties', 'filter_halos_in_void', 'compute_relative_positions',
+    'load_halo_properties', 'filter_halos', 'filter_halos_in_void', 'compute_relative_positions',
     'load_CUBE_halo_catalog', 'load_CUBE_halo_catalog_by_params',
     'load_CUBE_density_field', 'load_CUBE_density_field_by_params',
     'list_available_CUBE_simulations',

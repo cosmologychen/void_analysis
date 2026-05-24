@@ -30,6 +30,7 @@ from typing import Optional, Dict, Any, Tuple
 from astropy.table import Table
 
 from ..utils.config import get_path
+from ..utils.structure import structure_voids
 
 FINDER_NAME = 'VIDE'
 FINDER_VERSION = '1.0'
@@ -233,14 +234,14 @@ def get_vide_particle_volumes(sample_dir: str, sample_name: Optional[str] = None
     return volumes.astype(np.float64)
 
 
-def run_vide(halo_catalog, output_dir: str = None, sample_name: str = 'vid_sample',
+def run_vide(halo_catalog: Dict[str, Any], output_dir: str = None, sample_name: str = 'vid_sample',
               box_size: float = 512.0, particle_type: str = 'halo',
               num_cpus: int = 1, mnu: float = 0.0, redshift: float = 0.0,
               **kwargs) -> Dict[str, Any]:
     """Run VIDE void finder pipeline.
 
     Parameters:
-        halo_catalog: Halo positions array (N, 3) or path to particle file
+        halo_catalog: Full halo catalog dict from load_halo_catalog()
         output_dir: Output directory
         sample_name: Sample name prefix
         box_size: Box size in Mpc/h
@@ -258,27 +259,15 @@ def run_vide(halo_catalog, output_dir: str = None, sample_name: str = 'vid_sampl
 
     os.makedirs(output_dir, exist_ok=True)
 
-    if isinstance(halo_catalog, np.ndarray):
-        particle_file = os.path.join(output_dir, 'particles.dat')
-        os.makedirs(os.path.dirname(output_dir), exist_ok=True)
-        n_particles = halo_catalog.shape[0]
-        if halo_catalog.shape[1] == 3:
-            velocities = np.zeros((n_particles, 3))
-            masses = np.ones(n_particles)
-            combined = np.column_stack([
-                halo_catalog[:, 0],
-                halo_catalog[:, 1],
-                halo_catalog[:, 2],
-                velocities[:, 0],
-                velocities[:, 1],
-                velocities[:, 2],
-                masses
-            ])
-            np.savetxt(particle_file, combined, fmt='%.6f', delimiter=',')
-        else:
-            np.savetxt(particle_file, halo_catalog, fmt='%.6f', delimiter=',')
-    else:
-        particle_file = os.path.abspath(halo_catalog)
+    positions = halo_catalog['positions']
+
+    particle_file = os.path.join(output_dir, 'particles.dat')
+    n_particles = len(positions)
+    # VIDE multidark 格式要求 7 列 (x,y,z,vx,vy,vz,mass)，但 usePecVel=False 时不使用速度
+    velocities = np.zeros((n_particles, 3))
+    masses = np.ones(n_particles)
+    combined = np.column_stack([positions, velocities, masses])
+    np.savetxt(particle_file, combined, fmt='%.6f', delimiter=',')
 
     param_file = _create_vide_param_file(output_dir, sample_name, particle_file, box_size, num_cpus, particle_type)
     sample_dir = os.path.join(output_dir, f'sample_{sample_name}')
@@ -287,7 +276,7 @@ def run_vide(halo_catalog, output_dir: str = None, sample_name: str = 'vid_sampl
     venv_python = _get_venv_python()
     vide_pipeline_script = _get_vide_pipeline_script()
     vide_path = _get_vide_path()
-    
+
     cmd = [venv_python, vide_pipeline_script, param_file]
     env = os.environ.copy()
     env['PYTHONPATH'] = os.path.join(vide_path, 'lib.linux-x86_64-3.8') + ':' + env.get('PYTHONPATH', '')
@@ -300,11 +289,13 @@ def run_vide(halo_catalog, output_dir: str = None, sample_name: str = 'vid_sampl
             mnu_str = format_mnu(mnu)
             z_str = format_redshift(redshift)
             void_catalog_path = os.path.join(output_dir, f'void_catalog_VIDE_{mnu_str}_{z_str}.fits')
-            
+
+            structure_voids(finder='VIDE', mnu=mnu, redshift=redshift, void_path=void_catalog_path, halo_catalog=halo_catalog, box_size=box_size)
+
             return {
-                'status': 'success', 
-                'sample_dir': sample_dir, 
-                'param_file': param_file, 
+                'status': 'success',
+                'sample_dir': sample_dir,
+                'param_file': param_file,
                 'void_catalog_path': void_catalog_path,
                 'message': 'VIDE completed'
             }

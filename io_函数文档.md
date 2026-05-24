@@ -162,4 +162,6 @@ Halo 读取
 
 
 # 修改要求
-参考io/dtvoid.py，修改其他finder，使得运行finder之后就自动生成结构化数据
+
+- [x] **自动生成结构化数据**：参考 `io/dtvoid.py`，修改其他 finder（VoidFinder、vsquared、VIDE），使得运行 finder 之后就自动生成结构化数据
+- [x] **修复 `__all__` 导出**：`filter_halos` 已导入到 `io/__init__.py`，但未列入 `__all__` 列表，需补上

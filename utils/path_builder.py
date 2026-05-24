@@ -30,7 +30,7 @@ Directory structure:
                 └── density_Voronoi_{...}.bin
 
 Paths can be configured via:
-    - Environment variables (MASSIVENUS_BASE_DIR, MASSIVENUS_DATA_DIR, etc.)
+    - Environment variables (VoidAnalysis_BASE_DIR, VoidAnalysis_DATA_DIR, etc.)
     - init_config() function
     - Default values (auto-detected from project structure)
 """

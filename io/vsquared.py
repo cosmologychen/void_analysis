@@ -32,6 +32,7 @@ from astropy.table import Table
 
 from ..utils.path_builder import build_void_catalog_path
 from ..utils.config import get_path
+from ..utils.structure import structure_voids
 
 
 def _get_vast_path() -> str:
@@ -116,8 +117,8 @@ def load_vsquared_tessellation(
 
 
 def run_vsquared(
-    positions: np.ndarray,
-    output_dir: str,
+    halo_catalog: Dict[str, Any],
+    output_dir: Optional[str] = None,
     box_size: float = 512.0,
     survey_name: str = 'void_catalog',
     min_particle: int = 100,
@@ -125,14 +126,23 @@ def run_vsquared(
     verbose: int = 1,
     mnu: float = 0.0,
     redshift: float = 0.0,
+    H0: float = 100.0,
+    Omega_m: float = 0.3,
+    method: int = 1,
+    minsig: float = 2.0,
+    zone_linking_cut: float = 0.2,
+    central_density_cut: Optional[float] = None,
+    apply_mgs_cut: bool = False,
+    apply_median_radius_cut: bool = False,
     **kwargs
 ) -> Dict[str, Any]:
     """
     Run vsquared void finder using VAST implementation.
 
     Parameters:
-        positions: Particle positions (N, 3)
-        output_dir: Output directory (if path ends with .fits, will use parent dir)
+        halo_catalog: Full halo catalog dict from load_halo_catalog()
+        output_dir: Output directory. If None, auto-generates ~/tmp/vsquared/
+            (if path ends with .fits, will use parent dir)
         box_size: Box size in Mpc/h
         survey_name: Name prefix for output files
         min_particle: Minimum particles per void
@@ -140,6 +150,14 @@ def run_vsquared(
         verbose: Verbosity level
         mnu: Neutrino mass (for output filename)
         redshift: Redshift (for output filename)
+        H0: Hubble parameter in km/s/Mpc (default 100)
+        Omega_m: Matter density parameter (default 0.3)
+        method: Void pruning method (0=VIDE, 1=ZOBOV, 2=ZOBOV2, 4=REVOLVER)
+        minsig: Minimum significance threshold (method=2 only)
+        zone_linking_cut: Density cut for zone linking (method=0 only, 0-1)
+        central_density_cut: Central density cut (0-1), None to disable
+        apply_mgs_cut: Cut voids smaller than mean galaxy separation
+        apply_median_radius_cut: Keep only top 50% largest voids
 
     Returns:
         dict: {
@@ -149,9 +167,14 @@ def run_vsquared(
             'message': status message,
         }
     """
+    positions = halo_catalog['positions']
+
+    if output_dir is None:
+        output_dir = os.path.expanduser('~/tmp/vsquared/')
+
     if output_dir.endswith('.fits') or output_dir.endswith('.txt'):
         output_dir = os.path.dirname(output_dir)
-    
+
     os.makedirs(output_dir, exist_ok=True)
 
     try:
@@ -163,25 +186,36 @@ def run_vsquared(
         }
 
     particle_file = os.path.join(output_dir, f'{survey_name}_particles.dat')
-    np.savetxt(particle_file, positions, fmt='%.6f')
+    np.savetxt(particle_file, positions, fmt='%.6f', header='x y z', comments='# ')
 
     config_file = _create_vsquared_config(
         output_dir, survey_name, particle_file, box_size,
-        min_particle=min_particle
+        min_particle=min_particle, H0=H0, Omega_m=Omega_m
     )
+
+    # Zobov 需要 intermediate 目录存放中间结果
+    intermediate_dir = os.path.join(output_dir, 'intermediate')
+    os.makedirs(intermediate_dir, exist_ok=True)
 
     print(f"Running vsquared on {len(positions)} particles...")
     try:
         zobov = Zobov(
             config_file,
-            save_intermediate=True,
+            save_intermediate=False,
             visualize=False,
             periodic=True,
             num_cpus=num_cpus,
             xyz=True,
             verbose=verbose
         )
-        zobov.sortVoids()
+        zobov.sortVoids(
+            method=method,
+            minsig=minsig,
+            zone_linking_cut=zone_linking_cut,
+            central_density_cut=central_density_cut,
+            apply_mgs_cut=apply_mgs_cut,
+            apply_median_radius_cut=apply_median_radius_cut,
+        )
         zobov.saveVoids()
         zobov.saveZones()
 
@@ -189,14 +223,19 @@ def run_vsquared(
         mnu_str = format_mnu(mnu)
         z_str = format_redshift(redshift)
         void_path = os.path.join(output_dir, f'void_catalog_vsquared_{mnu_str}_{z_str}.fits')
-        
-        vast_void_path = os.path.join(output_dir, f'{survey_name}_voids.fits')
+
+        # Zobov 输出文件名取决于 method: {survey_name}_V2_{method_name}_Output.fits
+        _method_names = {0: 'VIDE', 1: 'ZOBOV', 2: 'ZOBOV', 4: 'REVOLVER'}
+        _method_name = _method_names.get(method, 'ZOBOV')
+        vast_void_path = os.path.join(output_dir, f'{survey_name}_V2_{_method_name}_Output.fits')
         if os.path.exists(vast_void_path) and vast_void_path != void_path:
             import shutil
             shutil.move(vast_void_path, void_path)
             print(f"Renamed output to: {void_path}")
-        
+
         zones_path = os.path.join(output_dir, f'{survey_name}_zones.pkl')
+
+        structure_voids(finder='vsquared', mnu=mnu, redshift=redshift, void_path=void_path, halo_catalog=halo_catalog, box_size=box_size)
 
         return {
             'status': 'success',
@@ -214,32 +253,48 @@ def run_vsquared(
         }
 
 
-def _create_vsquared_config(output_dir: str, survey_name: str, 
+def _create_vsquared_config(output_dir: str, survey_name: str,
                             particle_file: str, box_size: float,
-                            min_particle: int = 100) -> str:
-    """Create vsquared configuration file."""
+                            min_particle: int = 100,
+                            H0: float = 100.0,
+                            Omega_m: float = 0.3) -> str:
+    """Create vsquared configuration file in Zobov INI format."""
     config_file = os.path.join(output_dir, f'{survey_name}_config.ini')
-    content = f"""[catalog]
-filename = {particle_file}
-filetype = ascii
-survey = {survey_name}
+    buffer_size = box_size * 0.02
+    content = f"""[Paths]
+Input Catalog    = {particle_file}
+Survey Name      = {survey_name}
+Output Directory = {output_dir}
 
-[coordinates]
-coord_type = xyz
-x_col = 0
-y_col = 1
-z_col = 2
+[Cosmology]
+H_0     = {H0}
+Omega_m = {Omega_m}
 
-[box]
-x_min = 0.0
-x_max = {box_size}
-y_min = 0.0
-y_max = {box_size}
-z_min = 0.0
-z_max = {box_size}
+[Settings]
+redshift_min  = 0.0
+redshift_max  = 0.1
+rabsmag_min   = None
+radius_min    = 10.0
+nside         = 16
+redshift_step = 5e-5
+x_min         = 0.0
+y_min         = 0.0
+z_min         = 0.0
+x_max         = {box_size}
+y_max         = {box_size}
+z_max         = {box_size}
+buffer        = {buffer_size}
 
-[voids]
-min_part = {min_particle}
+[Galaxy Column Names]
+x = x
+y = y
+z = z
+ra = ra
+dec = dec
+redshift = z
+rabsmag = rabsmag
+ID = None
+weight = weight
 """
     with open(config_file, 'w') as f:
         f.write(content)

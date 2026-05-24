@@ -36,12 +36,6 @@ from .load_utils import (
     list_available_results,
 )
 
-from .visualization import (
-    void_visual,
-    void_visual_multi,
-    plot_density_slice_with_voids,
-)
-
 from .structure import (
     structure_voids,
     load_structured_void,
@@ -50,11 +44,11 @@ from .structure import (
     filter_voids_by_radius,
 )
 
-VDP = load_contour
-VSF = load_size_function
-VHCF = load_halo_statistics
-AM = load_angular_momentum
-AM_dist = load_am_distance
+load_VDP = load_contour
+load_VSF = load_size_function
+load_VHCF = load_halo_statistics
+load_AM = load_angular_momentum
+load_AM_dist = load_am_distance
 
 __all__ = [
     'BASE_DIR',
@@ -84,14 +78,11 @@ __all__ = [
     'load_am_distance',
     'load_void_halo_xi',
     'list_available_results',
-    'VDP',
-    'VSF',
-    'VHCF',
-    'AM',
-    'AM_dist',
-    'void_visual',
-    'void_visual_multi',
-    'plot_density_slice_with_voids',
+    'load_VDP',
+    'load_VSF',
+    'load_VHCF',
+    'load_AM',
+    'load_AM_dist',
     'structure_voids',
     'load_structured_void',
     'load_mini_void',

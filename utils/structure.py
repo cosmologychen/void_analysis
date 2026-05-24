@@ -146,18 +146,10 @@ def structure_voids(
     
     n_voids = len(void_centers)
 
-    print("Computing void-halo associations and jk_regions...")
-    # 计算 Jackknife 区域 (4x4x4=64 regions)
-    n_jk_xyz = 4
-    jk_size = box_size / n_jk_xyz
-    jk_indices = np.floor(void_centers / jk_size).astype(int)
-    jk_indices = np.clip(jk_indices, 0, n_jk_xyz - 1)
-    # 计算 1D 区域 ID: x + y*4 + z*16
-    jk_region_ids = jk_indices[:, 0] + jk_indices[:, 1] * n_jk_xyz + jk_indices[:, 2] * (n_jk_xyz**2)
+    print("Computing void-halo associations...")
 
     structured_data = {
         'void_id': np.arange(n_voids, dtype=np.int32),
-        'jk_region': jk_region_ids,
         'center': void_centers,
         'radius': void_radii,
         'n_halos': np.zeros(n_voids, dtype=np.int32),
@@ -174,7 +166,6 @@ def structure_voids(
 
     mini_data = {
         'void_id': np.arange(n_voids, dtype=np.int32),
-        'jk_region': jk_region_ids,
         'center': void_centers,
         'radius': void_radii,
         'n_halos': np.zeros(n_voids, dtype=np.int32),
@@ -253,9 +244,7 @@ def _load_hdf5_file(path: str, use_mini: bool = False) -> Dict[str, Any]:
         
         # 加载空洞基础数据集
         result['void_id'] = f['void_id'][:]
-        if 'jk_region' in f:
-            result['jk_region'] = f['jk_region'][:]
-            
+
         if 'center' in f:
             result['center'] = f['center'][:]
         elif 'x' in f:
@@ -350,7 +339,6 @@ def load_structured_void(finder: str, mnu: float, redshift: float,
         if use_mini:
             result = {
                 'void_id': data['void_id'],
-                'jk_region': data.get('jk_region', np.zeros_like(data['void_id'])),
                 'radius': data['radius'],
                 'n_halos': data['n_halos'],
                 'halo_ids': data['halo_ids'],
@@ -368,7 +356,6 @@ def load_structured_void(finder: str, mnu: float, redshift: float,
         else:
             result = {
                 'void_id': data['void_id'],
-                'jk_region': data.get('jk_region', np.zeros_like(data['void_id'])),
                 'radius': data['radius'],
                 'n_halos': data['n_halos'],
                 'halo_ids': data['halo_ids'],
@@ -566,12 +553,10 @@ def _save_structured_data(path: str, data: Dict[str, Any]) -> None:
         
         # 保存空洞基础数组
         f.create_dataset('void_id', data=data['void_id'])
-        if 'jk_region' in data:
-            f.create_dataset('jk_region', data=data['jk_region'])
         f.create_dataset('center', data=data['center'])
         f.create_dataset('radius', data=data['radius'])
         f.create_dataset('n_halos', data=data['n_halos'])
-        
+
         # 执行 CSR 平铺转换
         n_voids = len(data['void_id'])
         lengths = data['n_halos']
@@ -602,12 +587,10 @@ def _save_mini_data(path: str, data: Dict[str, Any]) -> None:
         
         # 保存空洞基础数组
         f.create_dataset('void_id', data=data['void_id'])
-        if 'jk_region' in data:
-            f.create_dataset('jk_region', data=data['jk_region'])
         f.create_dataset('center', data=data['center'])
         f.create_dataset('radius', data=data['radius'])
         f.create_dataset('n_halos', data=data['n_halos'])
-        
+
         # CSR 索引
         lengths = data['n_halos']
         offsets = np.concatenate(([0], np.cumsum(lengths)[:-1]))

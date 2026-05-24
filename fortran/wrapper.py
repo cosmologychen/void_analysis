@@ -40,9 +40,12 @@ def _compile_fortran():
         env = os.environ.copy()
         # 确保能找到当前环境下的 meson 和 ninja
         env['PATH'] = os.path.dirname(sys.executable) + os.pathsep + env.get('PATH', '')
-        env['FC'] = '/opt/compiler/gcc-12.2.0/bin/gfortran'
-        env['F90'] = '/opt/compiler/gcc-12.2.0/bin/gfortran'
-        env['F77'] = '/opt/compiler/gcc-12.2.0/bin/gfortran'
+        # 自动检测 gfortran 路径，优先使用系统 gfortran
+        import shutil
+        gfortran_path = shutil.which('gfortran') or '/usr/bin/gfortran'
+        env['FC'] = gfortran_path
+        env['F90'] = gfortran_path
+        env['F77'] = gfortran_path
         env['CC'] = 'gcc'
         env['CXX'] = 'g++'
         env['FFLAGS'] = '-O3 -fopenmp'

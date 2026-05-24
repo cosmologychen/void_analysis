@@ -2,18 +2,26 @@
 Configuration module for void_analysis library.
 
 Supports path configuration through:
-1. Environment variables (highest priority)
-2. Runtime configuration via init_config()
-3. Default values (lowest priority)
+1. Runtime configuration via init_config() (highest priority)
+2. Environment variables with VoidAnalysis_ prefix
+3. Environment variables with MASSIVENUS_ prefix (legacy, lower priority)
+4. Default values (lowest priority)
 
-Environment variables:
-    MASSIVENUS_BASE_DIR: Base directory for the project
-    MASSIVENUS_RESULT_DIR: Directory for results
-    MASSIVENUS_DATA_DIR: Directory for input data
-    MASSIVENUS_TOOLS_DIR: Directory for tools
-    MASSIVENUS_VAST_PATH: Path to VAST python library
-    MASSIVENUS_VIDE_PATH: Path to VIDE build directory
-    MASSIVENUS_VENV_PYTHON: Path to Python virtual environment for VIDE
+Environment variables (new):
+    VoidAnalysis_BASE_DIR: Base directory for the project
+    VoidAnalysis_RESULT_DIR: Directory for results
+    VoidAnalysis_DATA_DIR: Directory for input data
+    VoidAnalysis_TOOLS_DIR: Directory for tools
+    VoidAnalysis_VAST_PATH: Path to VAST python library
+    VoidAnalysis_VIDE_PATH: Path to VIDE build directory
+    VoidAnalysis_VENV_PYTHON: Path to Python virtual environment for VIDE
+    VoidAnalysis_MASSIVENUS_DATA_DIR: Directory for halo catalog
+    VoidAnalysis_CUBE_DATA_DIR: Directory for CUBE simulation data
+
+Environment variables (legacy, backward compatible):
+    MASSIVENUS_BASE_DIR, MASSIVENUS_RESULT_DIR, MASSIVENUS_DATA_DIR,
+    MASSIVENUS_TOOLS_DIR, MASSIVENUS_VAST_PATH, MASSIVENUS_VIDE_PATH,
+    MASSIVENUS_VENV_PYTHON, MASSIVENUS_HALO_CATALOG_DIR, MASSIVENUS_CUBE_DATA_DIR
 """
 
 import os
@@ -42,12 +50,25 @@ def _get_default_configs() -> Dict[str, Path]:
         'VAST_PATH': root / 'tools' / 'void_finer' / 'VAST' / 'python',
         'VIDE_PATH': root / 'tools' / 'vide_public' / 'build',
         'VENV_PYTHON': root / 'tools' / 'venv_void' / 'bin' / 'python',
-        'HALO_CATALOG_DIR': root / 'DATA' / 'HaloCatalog' / 'halocat',
+        'HALO_CATALOG_DIR': root / 'DATA' / 'HaloCatalog',
         'CUBE_DATA_DIR': root / 'CUBE' / 'data',
     }
 
 
 _ENV_MAPPING = {
+    'VoidAnalysis_BASE_DIR': 'BASE_DIR',
+    'VoidAnalysis_RESULT_DIR': 'RESULT_DIR',
+    'VoidAnalysis_DATA_DIR': 'DATA_DIR',
+    'VoidAnalysis_TOOLS_DIR': 'TOOLS_DIR',
+    'VoidAnalysis_VAST_PATH': 'VAST_PATH',
+    'VoidAnalysis_VIDE_PATH': 'VIDE_PATH',
+    'VoidAnalysis_VENV_PYTHON': 'VENV_PYTHON',
+    'VoidAnalysis_MASSIVENUS_DATA_DIR': 'HALO_CATALOG_DIR',
+    'VoidAnalysis_CUBE_DATA_DIR': 'CUBE_DATA_DIR',
+}
+
+# 兼容旧版 MASSIVENUS_ 前缀环境变量（向后兼容）
+_LEGACY_ENV_MAPPING = {
     'MASSIVENUS_BASE_DIR': 'BASE_DIR',
     'MASSIVENUS_RESULT_DIR': 'RESULT_DIR',
     'MASSIVENUS_DATA_DIR': 'DATA_DIR',
@@ -117,49 +138,65 @@ def init_config(
 def get_path(name: str) -> Path:
     """
     Get a path configuration value.
-    
-    Priority: runtime config > environment variable > default
-    
+
+    Priority: runtime config > new env var (VoidAnalysis_*) > legacy env var (MASSIVENUS_*) > default
+
     Parameters:
         name: Configuration key name
-        
+
     Returns:
         Path object for the configuration
     """
     if name in _config:
         return _config[name]
-    
+
+    # 检查新版 VoidAnalysis_ 前缀环境变量
     for env_name, config_name in _ENV_MAPPING.items():
         if config_name == name:
             env_value = os.environ.get(env_name)
             if env_value:
                 return Path(env_value)
             break
-    
+
+    # 检查旧版 MASSIVENUS_ 前缀环境变量（向后兼容）
+    for env_name, config_name in _LEGACY_ENV_MAPPING.items():
+        if config_name == name:
+            env_value = os.environ.get(env_name)
+            if env_value:
+                return Path(env_value)
+            break
+
     defaults = _get_default_configs()
     if name in defaults:
         return defaults[name]
-    
+
     raise KeyError(f"Unknown configuration key: {name}")
 
 
 def get_config() -> Dict[str, Path]:
     """
     Get all current configuration values.
-    
+
     Returns:
         Dictionary of all configuration keys and their current values
     """
     defaults = _get_default_configs()
     result = dict(defaults)
-    
+
+    # 先检查旧版 MASSIVENUS_ 前缀（低优先级）
+    for env_name, config_name in _LEGACY_ENV_MAPPING.items():
+        env_value = os.environ.get(env_name)
+        if env_value:
+            result[config_name] = Path(env_value)
+
+    # 再检查新版 VoidAnalysis_ 前缀（高优先级，覆盖旧版）
     for env_name, config_name in _ENV_MAPPING.items():
         env_value = os.environ.get(env_name)
         if env_value:
             result[config_name] = Path(env_value)
-    
+
     result.update(_config)
-    
+
     return result
 
 

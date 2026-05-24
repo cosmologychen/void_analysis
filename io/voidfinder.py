@@ -18,6 +18,7 @@ from typing import Optional, Dict, Any, Tuple
 from astropy.table import Table
 
 from ..utils.config import get_path
+from ..utils.structure import structure_voids
 
 
 def _get_vast_path() -> str:
@@ -74,8 +75,8 @@ def load_voidfinder(void_path: str, mode: str = 'maximals') -> Dict[str, Any]:
     return {'finder': FINDER_NAME, 'data': data, 'header': header_info, 'path': void_path, 'mode': mode}
 
 
-def run_voidfinder(positions: np.ndarray, 
-                   output_dir: str = '.', 
+def run_voidfinder(halo_catalog: Dict[str, Any],
+                   output_dir: str = '.',
                    box_size: float = 512.0,
                    survey_name: str = 'auto_tmp',
                    hole_grid_edge_length: float = 2.0,
@@ -87,28 +88,27 @@ def run_voidfinder(positions: np.ndarray,
                    **kwargs) -> Dict[str, Any]:
     """
     Run VoidFinder void finder using VAST implementation.
-    
+
     Parameters:
-        positions: (N, 3) array of halo/galaxy positions
+        halo_catalog: Full halo catalog dict from load_halo_catalog()
         output_dir: Directory for output files (if path ends with .fits, will use parent dir)
         box_size: Size of the simulation box (for periodic boundary)
         survey_name: Name prefix for output files
         hole_grid_edge_length: Size of grid cells for hole search
         min_maximal_radius: Minimum radius for maximal spheres
-        density_threshold: Density threshold for void identification
-        remove_edge_holes: Whether to remove voids at the edge of the box
-        periodic: Whether to use periodic boundary conditions
         num_cpus: Number of CPUs to use
         verbose: Verbosity level
         mnu: Neutrino mass (for output filename)
         redshift: Redshift (for output filename)
         **kwargs: Additional arguments passed to find_voids
-        
+
     Returns:
         Dictionary with status and output paths
     """
+    positions = halo_catalog['positions']
+
     os.makedirs(output_dir, exist_ok=True)
-    
+
     try:
         from vast.voidfinder import find_voids, wall_field_separation
     except ImportError:
@@ -116,7 +116,7 @@ def run_voidfinder(positions: np.ndarray,
             'status': 'error',
             'message': 'VAST package not installed. Install with: pip install vast-voidfinder'
         }
-    
+
     coords_xyz = positions.astype(np.float64)
     
     xyz_limits = np.array([
@@ -159,7 +159,9 @@ def run_voidfinder(positions: np.ndarray,
     
     maximal_path = os.path.join(output_dir, f'{survey_name}maximal.txt')
     holes_path = os.path.join(output_dir, f'{survey_name}holes.txt')
-    
+
+    structure_voids(finder='VoidFinder', mnu=mnu, redshift=redshift, void_path=void_catalog_path, halo_catalog=halo_catalog, box_size=box_size)
+
     return {
         'status': 'success',
         'output_dir': output_dir,

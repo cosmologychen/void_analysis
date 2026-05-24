@@ -130,6 +130,7 @@ contains
             end do
          end do
 
+
          do ibin = 1, n_bins
             if (shell_count(ibin) > 0_8) then
                mean_density(ivoid, ibin) = shell_sum(ibin) / dble(shell_count(ibin))-1.0_8
